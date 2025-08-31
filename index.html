@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel • Ser Saúde Acessível</title>
+
+  <!-- Paleta -->
+  <style>
+    :root{
+      --c1:#DDDDDD; /* cinza claro */
+      --c2:#777777; /* cinza médio */
+      --c3:#333333; /* grafite */
+      --c4:#E3DA34; /* amarelo */
+      --c5:#ED2287; /* magenta */
+      --c6:#FFFFFF; /* branco */
+      --azul:#0B579E; /* azul institucional (loader e rodapé) */
+      --radius:24px;
+      --shadow:0 10px 30px rgba(0,0,0,.12);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,'Noto Sans',sans-serif;background:var(--c6);color:var(--c3)}
+    h1,h2,h3,h4,h5,p{margin:0}
+    img{max-width:100%;display:block}
+    button,input,select,textarea{font:inherit}
+    .hidden{display:none!important}
+    .view{display:none;min-height:100dvh}
+    .view.active{display:block}
+    .pill{padding:.35rem .7rem;border-radius:999px;background:var(--c1);color:var(--c3)}
+    .tag{padding:.3rem .6rem;border-radius:.6rem;background:var(--c1)}
+    .soft-card{background:var(--c6);border-radius:var(--radius); box-shadow:var(--shadow);}
+    .grid{display:grid;gap:16px}
+    .flex{display:flex;gap:12px;align-items:center}
+    .btn{background:var(--c5);color:#fff;border:none;border-radius:14px;padding:.8rem 1.1rem;cursor:pointer;box-shadow:var(--shadow);}
+    .btn.secondary{background:var(--c4);color:#000}
+    .btn.ghost{background:transparent;color:var(--c3);box-shadow:none}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .muted{color:var(--c2)}
+
+    /* ===== MÓDULO 01 (Loader) ===== */
+    #mod1{background:var(--azul);color:#fff;display:grid;place-items:center;padding:32px}
+    #loaderWrap{max-width:1400px;width:100%;display:grid;gap:24px;justify-items:center;text-align:center}
+    #loaderLogo{width:min(500px,40vw);height:min(500px,40vw);object-fit:contain;image-rendering:auto}
+    #progressOuter{width:min(1000px,90vw);height:24px;background:rgba(255,255,255,.2);border-radius:20px;overflow:hidden}
+    #progressBar{width:0;height:100%;background:var(--c4);transition:width .2s linear}
+    #loaderMeta{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:600}
+    #copyright{opacity:.9}
+
+    /* ===== MÓDULO 02 (Painel) ===== */
+    #mod2{background:var(--c6);}
+    .topbar{display:flex;justify-content:space-between;align-items:center;padding:32px; margin:0 100px;}
+    .topbar .greeting{font-size:clamp(20px,2.3vw,40px);font-weight:800;color:var(--c3)}
+    .topbar .clock{font-size:clamp(18px,2vw,34px);font-weight:700;color:var(--c3)}
+    .panelGrid{display:grid;grid-template-columns:2.1fr 1fr;gap:24px;padding:0 32px 24px 32px; margin:0 68px;}
+    .ytWrap{position:relative; width:100%; aspect-ratio:16/9; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); background:#000}
+    #player{position:absolute; inset:0;}
+    .bannerWrap{position:relative; height:100%; min-height:200px; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); background:#000}
+    .bannerWrap img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1s ease}
+    .bannerWrap img.active{opacity:1}
+
+    .strip{background:var(--c5);color:#fff;text-align:center;font-size:clamp(18px,2vw,28px);letter-spacing:.08em;padding:10px 16px;margin:12px 68px;border-radius:16px}
+    .infoRow{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;padding:0 68px 24px 68px}
+    .box{background:var(--c1); border-radius:var(--radius); padding:24px; min-height:88px; display:flex; align-items:center; box-shadow:var(--shadow);}
+    .box .label{font-size:clamp(14px,1.2vw,18px); color:var(--c2); margin-bottom:6px}
+    .box .value{font-size:clamp(18px,2vw,30px); font-weight:800; color:var(--c3)}
+
+    .footer{background:var(--azul);color:#fff;padding:20px 68px; display:grid; grid-template-columns:minmax(220px,1fr) 2fr 2fr; gap:16px; align-items:center}
+    .footer .logo2{height:60px;object-fit:contain}
+    .bannerSmall{position:relative; height:120px; overflow:hidden; border-radius:20px; background:#000}
+    .bannerSmall img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1s ease}
+    .bannerSmall img.active{opacity:1}
+    .contacts{font-size:clamp(12px,1.1vw,18px); line-height:1.5}
+
+    /* Overlay de chamada */
+    #callOverlay{position:fixed; inset:0; background:rgba(0,0,0,.75); color:#fff; display:none; place-items:center; z-index:50; padding:20px}
+    #callOverlay.show{display:grid}
+    #callBox{background:#111; border-radius:24px; padding:40px; max-width:1200px; width:min(92vw,1400px); text-align:center; box-shadow:var(--shadow)}
+    #callBox h2{font-size:clamp(24px,3vw,48px); margin-bottom:8px}
+    #callBox p{font-size:clamp(16px,2vw,28px)}
+
+    /* ===== MÓDULO 03 (Portal) ===== */
+    #mod3{display:grid; grid-template-rows:auto auto 1fr auto; min-height:100dvh;}
+    .hdr{background:var(--azul); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center}
+    .hdr h1{font-size:clamp(18px,2vw,28px); font-weight:800}
+    .statusbar{background:var(--c1); color:var(--c3); padding:10px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+    .statusbar .dot{width:10px;height:10px;background:var(--c4);border-radius:50%}
+    .main{padding:20px; display:grid; gap:16px}
+    .tabs{display:flex; gap:12px; flex-wrap:wrap}
+    .tab-btn{padding:.7rem 1rem; border-radius:999px; background:var(--c1); color:var(--c3); cursor:pointer; box-shadow:var(--shadow)}
+    .tab-btn.active{background:var(--c5); color:#fff}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+    .section{display:grid; gap:16px}
+    .row{display:flex; gap:12px; flex-wrap:wrap}
+    .col{flex:1; min-width:260px}
+    .table{width:100%; border-collapse:collapse}
+    .table th,.table td{padding:10px 12px; text-align:left; border-bottom:1px solid #0000}
+    .table tr:nth-child(odd){background:#f7f7f7}
+    .chips{display:flex; gap:6px; flex-wrap:wrap}
+    .chip{background:var(--c1); border-radius:999px; padding:.35rem .6rem}
+    .no-borders *{border:none!important}
+    .login{min-height:100dvh; display:grid; place-items:center; background:linear-gradient(180deg,#f8f8f8, #fff)}
+    .login-card{width:min(820px,94vw); display:grid; grid-template-columns:1fr 1.4fr; gap:0; overflow:hidden; border-radius:28px; box-shadow:var(--shadow); background:#fff}
+    .login-card .left{background:var(--azul); color:#fff; display:grid; place-items:center; padding:24px}
+    .login-card .left img{width:300px; height:150px; object-fit:contain}
+    .login-card .right{padding:24px; display:grid; gap:12px}
+    .login-card .right h2{margin-bottom:4px}
+    .field{display:grid; gap:6px}
+    .field input, .field select{padding:.8rem 1rem; border-radius:14px; border:none; background:#f2f2f2}
+    .kpi{display:flex; gap:16px; flex-wrap:wrap}
+    .kpi .soft-card{padding:12px 16px}
+    .hint{font-size:.95rem; color:var(--c2)}
+    .danger{color:#b00020}
+    .ok{color:#2e7d32}
+    @media (max-width: 900px){
+      .panelGrid{grid-template-columns:1fr}
+      .infoRow{grid-template-columns:1fr}
+      .footer{grid-template-columns:1fr}
+      .login-card{grid-template-columns:1fr}
+      .topbar{margin:0 24px}
+      .strip{margin:12px 24px}
+      .infoRow{padding:0 24px 24px 24px}
+      .footer{padding:20px 24px}
+    }
+  </style>
+
+  <!-- Material Symbols (ícones) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@300;400;600" />
+
+  <!-- Banco de dados local -->
+  <script defer src="db_painel.js"></script>
+  <!-- YouTube IFrame API (usado apenas no Módulo 02) -->
+  <script src="https://www.youtube.com/iframe_api" async></script>
+</head>
+<body class="no-borders">
+
+  <!-- ======== MÓDULO 01 • TELA DE CARREGAMENTO ======== -->
+  <section id="mod1" class="view active">
+    <div id="loaderWrap">
+      <img id="loaderLogo" src="logos/01/logo.png" alt="Logo 500x500" />
+      <div id="progressOuter" aria-label="Progresso do carregamento">
+        <div id="progressBar"></div>
+      </div>
+      <div id="loaderMeta" class="muted">
+        <span id="version" class="pill">v0.1.0</span>
+        <span id="today" class="pill">00/00/0000</span>
+        <span id="clock" class="pill">00:00:00</span>
+      </div>
+      <p id="copyright">© Clínica Ser Saúde Acessível Ltda. • CNPJ 29.198.517/0001-19</p>
+    </div>
+  </section>
+
+  <!-- ======== MÓDULO 02 • PAINEL PRINCIPAL ======== -->
+  <section id="mod2" class="view">
+    <div class="topbar">
+      <div class="greeting" id="greeting">Bom dia, seja bem-vindo!</div>
+      <div class="clock" id="topClock">--/--/---- • --:--:--</div>
+    </div>
+
+    <div class="panelGrid">
+      <div class="ytWrap"><div id="player"></div></div>
+      <div class="bannerWrap" id="banner01"></div>
+    </div>
+
+    <div class="strip">PRÓXIMO PACIENTE</div>
+    <div class="infoRow">
+      <div class="box">
+        <div>
+          <div class="label">Paciente</div>
+          <div class="value" id="bxPaciente">—</div>
+        </div>
+      </div>
+      <div class="box">
+        <div>
+          <div class="label">Especialidade</div>
+          <div class="value" id="bxEsp">—</div>
+        </div>
+      </div>
+      <div class="box">
+        <div>
+          <div class="label">Setor</div>
+          <div class="value" id="bxSetor">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="f1">
+        <img class="logo2" src="logos/02/logo.png" alt="Logo rodapé" />
+      </div>
+      <div class="f2 bannerSmall" id="banner02"></div>
+      <div class="f3 contacts">
+        <div>Telefones: (71) 3051-0202 / (71) 3051-0404</div>
+        <div>WhatsApp: (71) 99933-5004</div>
+        <div>Instagram: @sersaudelaurodefreitas</div>
+        <div>Endereço: Av. Prefeito Celso Alves Pinheiro da Silva, 252, Centro, Lauro de Freitas – BA, CEP 42702-580</div>
+      </div>
+    </div>
+
+    <div id="callOverlay">
+      <div id="callBox">
+        <h2 id="ovPaciente">—</h2>
+        <p><span class="material-symbols-outlined" style="vertical-align: middle;">stethoscope</span>
+           <span id="ovEsp">—</span> • <span class="material-symbols-outlined" style="vertical-align: middle;">home_health</span>
+           <span id="ovSetor">—</span></p>
+        <p class="muted">Você será atendido em instantes.</p>
+      </div>
+    </div>
+
+    <audio id="alertAudio" src="som/alerta/alerta.mp4" preload="auto"></audio>
+  </section>
+
+  <!-- ======== MÓDULO 03 • PORTAL (Login + Abas) ======== -->
+  <section id="mod3" class="view">
+    <div class="hdr">
+      <h1>Ser Saúde Acessível Ltda. • CNPJ 29.198.517/0001-19</h1>
+      <div class="flex">
+        <span class="material-symbols-outlined">medical_services</span>
+        <strong>Painel Administrativo</strong>
+      </div>
+    </div>
+
+    <div id="loginView" class="login">
+      <div class="login-card">
+        <div class="left">
+          <img src="logos/02/logo.png" alt="Logo 300x150" />
+        </div>
+        <div class="right">
+          <h2>Entrar</h2>
+          <p class="hint">Use <strong>usuário</strong> <em>ou</em> <strong>CPF</strong> + senha.</p>
+          <div class="row">
+            <div class="col field">
+              <label>Usuário ou CPF</label>
+              <input id="loginUser" placeholder="ex.: joaosilva ou 123.456.789-00">
+            </div>
+            <div class="col field">
+              <label>Senha</label>
+              <input id="loginPass" type="password" placeholder="••••••••">
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnLogin"><span class="material-symbols-outlined" style="vertical-align:middle">login</span> Entrar</button>
+            <button class="btn ghost" id="btnGoPanel">Ir para o Painel (Mód. 02)</button>
+          </div>
+          <div id="loginMsg" class="danger"></div>
+          <p class="hint">Primeiro acesso de usuários não-admin exige troca de senha.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="portalView" class="hidden">
+      <div class="statusbar" id="statusbar">
+        <span class="dot"></span>
+        <div><strong id="sbUser">—</strong> <span class="muted" id="sbRole">—</span></div>
+        <div class="muted">Especialidade: <strong id="sbEsp">—</strong></div>
+        <div class="muted">Setor: <strong id="sbSetor">—</strong></div>
+        <div class="muted">Login: <strong id="sbLoginAt">—</strong></div>
+        <div class="muted">Sessão: <strong id="sbUp">0:00</strong></div>
+      </div>
+
+      <div class="main">
+        <div class="tabs">
+          <button class="tab-btn" data-tab="atend">🩺 Atendimento</button>
+          <button class="tab-btn" data-tab="cad">🗂️ Cadastro</button>
+          <button class="tab-btn" data-tab="cfg">⚙️ Configurações</button>
+        </div>
+
+        <!-- ===== Aba Atendimento ===== -->
+        <div id="tab-atend" class="tab-content section">
+          <div class="kpi">
+            <div class="soft-card"><div class="muted">Em espera</div><div id="kpiEspera" style="font-weight:800;font-size:1.6rem">0</div></div>
+            <div class="soft-card"><div class="muted">Chamados</div><div id="kpiChamados" style="font-weight:800;font-size:1.6rem">0</div></div>
+            <div class="soft-card"><div class="muted">Atendidos</div><div id="kpiAtendidos" style="font-weight:800;font-size:1.6rem">0</div></div>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnChamar">Chamar próximo</button>
+            <button class="btn secondary" id="btnAtendido">Marcar atendido</button>
+            <button class="btn ghost" id="btnAusente">Marcar ausente</button>
+            <button class="btn ghost" id="btnUp">Mover ↑</button>
+            <button class="btn ghost" id="btnDown">Mover ↓</button>
+          </div>
+          <table class="table" id="tblFila">
+            <thead><tr><th>#</th><th>Paciente</th><th>Idade</th><th>Tipo</th><th>Prioridade</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- ===== Aba Cadastro ===== -->
+        <div id="tab-cad" class="tab-content section">
+          <div class="soft-card" style="padding:16px">
+            <h3 style="margin-bottom:8px">Novo paciente</h3>
+            <div class="row">
+              <div class="col field"><label>Nome completo</label><input id="pNome"></div>
+              <div class="col field"><label>Idade</label><input id="pIdade" type="number" min="0"></div>
+              <div class="col field"><label>Prioridade</label>
+                <select id="pPrior"><option value="nao">Não</option><option value="sim">Sim</option></select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col field"><label>Tipo</label>
+                <select id="pTipo">
+                  <option>Consulta</option>
+                  <option>Retorno</option>
+                  <option>Exame</option>
+                </select>
+              </div>
+              <div class="col field"><label>Profissional</label>
+                <select id="pProf"></select>
+              </div>
+              <div class="col field" id="exameWrap" style="display:none">
+                <label>Exame</label>
+                <select id="pExame">
+                  <option>Ultrassom</option>
+                  <option>Mapa 24h</option>
+                  <option>Holter 24h</option>
+                  <option>Eletrocardiograma</option>
+                  <option>Laboratório</option>
+                  <option>Outros</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn" id="btnSalvarPac">Salvar</button>
+              <button class="btn ghost" id="btnLimparPac">Limpar</button>
+            </div>
+          </div>
+
+          <div class="soft-card" style="padding:16px">
+            <h3 style="margin-bottom:8px">Fila de espera</h3>
+            <table class="table" id="tblEspera">
+              <thead><tr><th>ID</th><th>Paciente</th><th>Tipo</th><th>Profissional</th><th>Prioridade</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="soft-card" style="padding:16px">
+            <h3 style="margin-bottom:8px">Senhas de Guichê</h3>
+            <div class="row">
+              <button class="btn" data-guiche="1">Gerar senha G-01</button>
+              <button class="btn" data-guiche="2">Gerar senha G-02</button>
+              <button class="btn" data-guiche="3">Gerar senha G-03</button>
+              <button class="btn secondary" id="btnChamarSenha">Chamar próxima senha</button>
+            </div>
+            <div class="row">
+              <div class="col">
+                <h4>Controle</h4>
+                <div id="senhaCtrl" class="chips"></div>
+              </div>
+              <div class="col">
+                <h4>Últimas chamadas</h4>
+                <div id="ultimas" class="chips"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Aba Configurações ===== -->
+        <div id="tab-cfg" class="tab-content section">
+          <div class="tabs">
+            <button class="tab-btn sub" data-sub="cfg-users">👥 Cadastro</button>
+            <button class="tab-btn sub" data-sub="cfg-videos">🎞️ Vídeos</button>
+            <button class="tab-btn sub" data-sub="cfg-img">🖼️ Imagens</button>
+          </div>
+
+          <div id="sub-cfg-users" class="tab-content section">
+            <div class="soft-card" style="padding:16px">
+              <h3>Novo usuário</h3>
+              <div class="row">
+                <div class="col field"><label>Nome completo</label><input id="uNome"></div>
+                <div class="col field"><label>Usuário (máx 20)</label><input id="uUser" maxlength="20"></div>
+                <div class="col field"><label>CPF</label><input id="uCpf" placeholder="000.000.000-00"></div>
+              </div>
+              <div class="row">
+                <div class="col field"><label>Data nascimento</label><input id="uNasc" type="date"></div>
+                <div class="col field"><label>Função</label><select id="uFunc"></select></div>
+                <div class="col field"><label>Especialidade</label><select id="uEsp"></select></div>
+                <div class="col field"><label>Setor</label><select id="uSetor"></select></div>
+              </div>
+              <div class="row">
+                <div class="col field"><label>Acesso à aba Atendimento?</label>
+                  <select id="uCanAtender"><option value="sim">Sim</option><option value="nao">Não</option></select>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn" id="btnSalvarUser">Salvar usuário</button>
+                <button class="btn ghost" id="btnLimparUser">Limpar</button>
+              </div>
+              <p class="hint">Ao salvar, gera-se senha automática de 8 dígitos. No primeiro acesso (exceto admin), será exigida troca de senha.</p>
+            </div>
+
+            <div class="soft-card" style="padding:16px">
+              <h3>Usuários</h3>
+              <table class="table" id="tblUsers">
+                <thead><tr><th>ID</th><th>Nome</th><th>Usuário</th><th>Função</th><th>Especialidade</th><th>Setor</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="sub-cfg-videos" class="tab-content section">
+            <div class="soft-card" style="padding:16px">
+              <h3>URLs & Durações</h3>
+              <div class="row">
+                <div class="col field"><label>Vídeo 01 (URL)</label><input id="v1"></div>
+                <div class="col field"><label>Duração (min)</label><input id="v1dur" type="number" min="1"></div>
+              </div>
+              <div class="row">
+                <div class="col field"><label>Vídeo 02 (URL)</label><input id="v2"></div>
+                <div class="col field"><label>Duração (min)</label><input id="v2dur" type="number" min="1"></div>
+              </div>
+              <div class="row">
+                <button class="btn" id="btnSaveVid">Salvar</button>
+                <button class="btn ghost" id="btnLoadVid">Carregar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sub-cfg-img" class="tab-content section">
+            <div class="soft-card" style="padding:16px">
+              <h3>Banner 01 (máx 30 PNGs)</h3>
+              <input type="file" id="b1" accept="image/png" multiple>
+              <div class="hint">Você pode também colocar arquivos em <code>banners/01</code> com nomes 01.png...30.png. Arquivos enviados aqui sobrescrevem os do diretório.</div>
+            </div>
+            <div class="soft-card" style="padding:16px">
+              <h3>Banner 02 (máx 20 PNGs)</h3>
+              <input type="file" id="b2" accept="image/png" multiple>
+              <div class="hint">Diretório: <code>banners/02</code></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  // ========= Navegação entre módulos =========
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const showView = id => { $$('.view').forEach(v => v.classList.remove('active')); $(id).classList.add('active'); };
+
+  // Loader: progresso de 0 a 100% em 60s
+  const loader = (()=>{
+    let pct = 0;
+    const bar = $('#progressBar');
+    const ver = $('#version');
+    const today = $('#today');
+    const clock = $('#clock');
+    const fmt = n=> String(n).padStart(2,'0');
+    const tickClock = ()=>{
+      const now = new Date();
+      today.textContent = fmt(now.getDate())+'/'+fmt(now.getMonth()+1)+'/'+now.getFullYear();
+      clock.textContent = fmt(now.getHours())+':'+fmt(now.getMinutes())+':'+fmt(now.getSeconds());
+    };
+    setInterval(tickClock, 1000); tickClock();
+    ver.textContent = DB.version();
+
+    const step = ()=>{
+      pct = Math.min(100, pct+1);
+      bar.style.width = pct+'%';
+      if(pct < 100) setTimeout(step, 600); else setTimeout(()=>go('panel'), 800);
+    };
+    setTimeout(step, 600);
+  })();
+
+  // ========= Roteamento =========
+  function go(route){
+    if(route==='panel'){ showView('#mod2'); initPanel(); }
+    else if(route==='portal'){ showView('#mod3'); initPortal(); }
+    else { showView('#mod1'); }
+  }
+
+  // ========= Utilidades =========
+  const fmtBRDateTime = (d=new Date()) => {
+    const p = n=> String(n).padStart(2,'0');
+    return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} • ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  };
+  const greet = ()=>{
+    const h = new Date().getHours();
+    if(h < 12) return 'Bom dia, seja bem-vindo!';
+    if(h < 18) return 'Boa tarde, seja bem-vindo!';
+    return 'Boa noite, seja bem-vindo!';
+  };
+
+  // ========= MÓDULO 02 (Painel) =========
+  let ytPlayer = null, ytTimer = null;
+  function onYouTubeIframeAPIReady(){ /* global callback required */ }
+  window.onYouTubeIframeAPIReady = function(){
+    // Será iniciado no initPanel()
+  };
+
+  function initPanel(){
+    // saudação e relógio topo
+    $('#greeting').textContent = greet();
+    setInterval(()=>{ $('#topClock').textContent = fmtBRDateTime(); }, 1000);
+    $('#topClock').textContent = fmtBRDateTime();
+
+    // banners
+    startSlideshow('#banner01', DB.getBanner(1), 5000, 30, 'banners/01', 30);
+    startSlideshow('#banner02', DB.getBanner(2), 4000, 20, 'banners/02', 20, true);
+
+    // YouTube player
+    startYoutubeCycle();
+
+    // Sync chamadas (overlay e caixas)
+    syncCallsUI();
+    window.addEventListener('storage', e=>{
+      if(e.key === DB.keys.calls || e.key === DB.keys.current){
+        syncCallsUI();
+      }
+    });
+
+    // Reset diário
+    DB.ensureDailyReset();
+  }
+
+  function startSlideshow(containerSel, localImgs, delay, max, folder, fallbackMax, small=false){
+    const el = document.querySelector(containerSel);
+    el.innerHTML = '';
+    const imgs = [];
+
+    // 1) imagens do localStorage (dataURLs)
+    if(localImgs && localImgs.length){
+      localImgs.slice(0, max).forEach(src=>{ const im = new Image(); im.src = src; im.className=''; el.appendChild(im); imgs.push(im); });
+    } else {
+      // 2) fallback: tentar carregar 01.png ... NN.png do diretório
+      const total = fallbackMax;
+      for(let i=1;i<=total;i++){
+        const name = String(i).padStart(2,'0')+'.png';
+        const im = new Image();
+        im.src = `${folder}/${name}`;
+        im.onload = ()=>{};
+        im.onerror = ()=>{ im.remove(); };
+        el.appendChild(im); imgs.push(im);
+      }
+    }
+    if(imgs.length===0){ const ph = new Image(); ph.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><rect width="100%" height="100%" fill="#222"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-size="48">Sem imagens</text></svg>`); el.appendChild(ph); imgs.push(ph); }
+    let idx = 0;
+    imgs.forEach((im,i)=> im.style.opacity = i===0 ? 1 : 0 );
+    imgs[0].classList.add('active');
+    setInterval(()=>{
+      imgs[idx]?.classList.remove('active'); imgs[idx].style.opacity=0;
+      idx = (idx+1) % imgs.length;
+      imgs[idx]?.classList.add('active'); imgs[idx].style.opacity=1;
+    }, delay);
+  }
+
+  function startYoutubeCycle(){
+    const v = DB.getVideos();
+    const vid1 = v.v1 || 'https://www.youtube.com/watch?v=LLpNUqHVam8&list=PLvxMT14mTrhFT_CPzv9JihHU2gd_V0ysl&ab_channel=SBT';
+    const vid2 = v.v2 || 'https://www.youtube.com/watch?v=Tj8Lc1WGgWE&list=PLvxMT14mTrhE9pCNR-XnJ29QoNkiZe468&ab_channel=RecordNews';
+    const d1 = (v.v1durMin ?? 60) * 60 * 1000;
+    const d2 = (v.v2durMin ?? 1) * 60 * 1000;
+
+    // cria player se ainda não existir
+    if(!ytPlayer){
+      ytPlayer = new YT.Player('player', {
+        videoId: extractVideoId(vid1),
+        playerVars: { autoplay: 1, controls: 1, mute: 0, rel: 0, modestbranding:1, playsinline:1 },
+        events: {
+          'onReady': ()=>{ ytPlayer.playVideo(); cycle(); },
+          'onStateChange': (e)=>{ /* could react if needed */ }
+        }
+      });
+    } else {
+      ytPlayer.loadVideoById(extractVideoId(vid1));
+      cycle();
+    }
+
+    function cycle(){
+      if(ytTimer) clearTimeout(ytTimer);
+      ytTimer = setTimeout(()=>{
+        ytPlayer.loadVideoById(extractVideoId(vid2));
+        setTimeout(()=>{
+          ytPlayer.loadVideoById(extractVideoId(vid1));
+          cycle();
+        }, d2);
+      }, d1);
+    }
+  }
+
+  function extractVideoId(url){
+    try{
+      const u = new URL(url);
+      const id = u.searchParams.get('v');
+      return id || url;
+    }catch(_){ return url; }
+  }
+
+  function syncCallsUI(){
+    const current = DB.getCurrentCall();
+    if(current){
+      $('#bxPaciente').textContent = current.nome;
+      $('#bxEsp').textContent = DB.enumEspecialidade(current.especialidade) || '—';
+      $('#bxSetor').textContent = DB.enumSetor(current.setor) || '—';
+    }
+    const q = DB.peekCallQueue();
+    if(q){
+      showOverlay(q);
+      DB.dequeueCall(); // consome esta chamada da fila
+    }
+  }
+
+  function showOverlay(p){
+    if(!p) return;
+    $('#ovPaciente').textContent = p.nome;
+    $('#ovEsp').textContent = DB.enumEspecialidade(p.especialidade);
+    $('#ovSetor').textContent = DB.enumSetor(p.setor);
+    $('#callOverlay').classList.add('show');
+    // som
+    const audio = $('#alertAudio'); try{ audio.currentTime = 0; audio.play(); }catch(_){}
+    // atualiza caixas principais também
+    $('#bxPaciente').textContent = p.nome;
+    $('#bxEsp').textContent = DB.enumEspecialidade(p.especialidade);
+    $('#bxSetor').textContent = DB.enumSetor(p.setor);
+    DB.setCurrentCall(p);
+    setTimeout(()=> $('#callOverlay').classList.remove('show'), 30000);
+  }
+
+  // ========= MÓDULO 03 (Portal) =========
+  let sessionTimer=null, sessionStart=null, currentUser=null;
+  function initPortal(){
+    // checa login
+    currentUser = DB.getSessionUser();
+    if(currentUser){ openPortal(); } else { openLogin(); }
+  }
+  function openLogin(){
+    $('#loginView').classList.remove('hidden');
+    $('#portalView').classList.add('hidden');
+  }
+  function openPortal(){
+    $('#loginView').classList.add('hidden');
+    $('#portalView').classList.remove('hidden');
+    // status
+    sessionStart = new Date();
+    $('#sbUser').textContent = currentUser.nome;
+    $('#sbRole').textContent = '• '+DB.enumFuncao(currentUser.funcao);
+    $('#sbEsp').textContent = DB.enumEspecialidade(currentUser.especialidade) || '—';
+    $('#sbSetor').textContent = DB.enumSetor(currentUser.setor) || '—';
+    $('#sbLoginAt').textContent = fmtBRDateTime(sessionStart);
+    if(sessionTimer) clearInterval(sessionTimer);
+    sessionTimer = setInterval(()=>{
+      const ms = new Date()-sessionStart; const m = Math.floor(ms/60000); const s = Math.floor((ms%60000)/1000);
+      $('#sbUp').textContent = m+':'+String(s).padStart(2,'0');
+    }, 1000);
+
+    // tabs por permissão
+    const role = currentUser.funcao;
+    const isAdmin = role===6;
+    const isRecep = role===5;
+    const isProf = !isAdmin && !isRecep;
+    const tabBtns = $$('.tabs .tab-btn:not(.sub)');
+    tabBtns.forEach(b=>b.classList.add('hidden'));
+    if(isAdmin){ tabBtns.forEach(b=>b.classList.remove('hidden')); }
+    else if(isRecep){ tabBtns.find(b=>b.dataset.tab==='cad')?.classList.remove('hidden'); }
+    else if(isProf){ tabBtns.find(b=>b.dataset.tab==='atend')?.classList.remove('hidden'); }
+
+    // abre primeira disponível
+    const first = tabBtns.find(b=>!b.classList.contains('hidden'));
+    if(first){ activateTab(first.dataset.tab); }
+
+    // popula selects e tabelas
+    populateSelects();
+    refreshAtendUI();
+    refreshCadastroUI();
+    refreshUsersUI();
+    refreshVideosUI();
+
+    // subtabs config (admin)
+    $$('.tab-btn.sub').forEach(btn=> btn.addEventListener('click', ()=>{
+      $$('.tab-btn.sub').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      $$('#tab-cfg .tab-content').forEach(s=>s.classList.remove('active'));
+      $('#sub-'+btn.dataset.sub).classList.add('active');
+    }));
+    const firstSub = $$('.tab-btn.sub')[0]; if(firstSub){ firstSub.click(); }
+  }
+
+  function activateTab(key){
+    $$('.tabs .tab-btn:not(.sub)').forEach(b=> b.classList.toggle('active', b.dataset.tab===key));
+    $$('.main > .tab-content').forEach(s=> s.classList.remove('active'));
+    $('#tab-'+key).classList.add('active');
+  }
+
+  // Eventos login
+  $('#btnLogin').addEventListener('click', ()=>{
+    const u = $('#loginUser').value.trim();
+    const p = $('#loginPass').value;
+    const res = DB.login(u, p);
+    if(res.ok){
+      currentUser = res.user;
+      if(currentUser.mustChange && currentUser.funcao!==6){
+        const nova = prompt('Primeiro acesso: defina uma NOVA senha:');
+        if(nova && nova.length>=4){ DB.changePassword(currentUser.id, nova); currentUser = DB.getUser(currentUser.id); }
+        else { $('#loginMsg').textContent = 'Senha não alterada. Tente novamente.'; return; }
+      }
+      DB.setSessionUser(currentUser.id);
+      openPortal();
+    }else{
+      $('#loginMsg').textContent = res.msg || 'Falha no login.';
+    }
+  });
+  $('#btnGoPanel').addEventListener('click', ()=> go('panel'));
+
+  // Tabs principais
+  $$('.tabs .tab-btn:not(.sub)').forEach(btn=> btn.addEventListener('click', ()=> activateTab(btn.dataset.tab) ));
+
+  // ===== Atendimento (profissionais) =====
+  function refreshAtendUI(){
+    if(!currentUser) return;
+    const fila = DB.getFilaByProf(currentUser.id);
+    const tbody = $('#tblFila tbody'); tbody.innerHTML = '';
+    fila.forEach((p, i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td><td>${p.nome}</td><td>${p.idade??'-'}</td>
+        <td>${p.tipo}${p.exame? ' • '+p.exame:''}</td>
+        <td>${p.prioridade?'SIM':'Não'}</td>
+        <td>${p.status}</td>`;
+      tr.dataset.id = p.id;
+      tbody.appendChild(tr);
+    });
+    $('#kpiEspera').textContent = fila.filter(x=>x.status==='espera').length;
+    $('#kpiChamados').textContent = fila.filter(x=>x.status==='chamado').length;
+    $('#kpiAtendidos').textContent = fila.filter(x=>x.status==='atendido').length;
+  }
+
+  function getSelectedPatientId(){
+    const row = $('#tblFila tbody tr.selected');
+    return row? row.dataset.id : null;
+  }
+  $('#tblFila').addEventListener('click', e=>{
+    const tr = e.target.closest('tr'); if(!tr) return;
+    $$('#tblFila tbody tr').forEach(r=> r.classList.remove('selected'));
+    tr.classList.add('selected');
+  });
+
+  $('#btnChamar').addEventListener('click', ()=>{
+    const next = DB.callNext(currentUser.id);
+    if(next){ alert('Chamando: '+next.nome); refreshAtendUI(); }
+    else alert('Nenhum paciente em espera.');
+  });
+  $('#btnAtendido').addEventListener('click', ()=>{
+    const id = getSelectedPatientId();
+    if(!id) return alert('Selecione um paciente da lista.');
+    DB.markAtendido(id); refreshAtendUI();
+  });
+  $('#btnAusente').addEventListener('click', ()=>{
+    const id = getSelectedPatientId();
+    if(!id) return alert('Selecione um paciente.');
+    DB.markAusente(id); refreshAtendUI();
+  });
+  $('#btnUp').addEventListener('click', ()=>{
+    const id = getSelectedPatientId(); if(!id) return;
+    DB.moveInQueue(currentUser.id, id, -1); refreshAtendUI();
+  });
+  $('#btnDown').addEventListener('click', ()=>{
+    const id = getSelectedPatientId(); if(!id) return;
+    DB.moveInQueue(currentUser.id, id, +1); refreshAtendUI();
+  });
+
+  // ===== Cadastro (recepção) =====
+  function populateSelects(){
+    // profissionais que podem atender
+    const profs = DB.getUsers().filter(u=>u.canAtender && u.funcao!==5 && u.funcao!==6);
+    const sel = $('#pProf'); sel.innerHTML = profs.map(u=>`<option value="${u.id}">${u.nome} • ${DB.enumEspecialidade(u.especialidade)||'-'} • ${DB.enumSetor(u.setor)||'-'}</option>`).join('');
+    // enums
+    $('#uFunc').innerHTML = DB.enums.funcoes.map((f,i)=>`<option value="${i+1}">${i+1} ${f}</option>`).join('');
+    $('#uEsp').innerHTML = '<option value="0">—</option>'+DB.enums.especialidades.map((e,i)=>`<option value="${i+1}">${i+1} ${e}</option>`).join('');
+    $('#uSetor').innerHTML = DB.enums.setores.map((s,i)=>`<option value="${i+1}">${i+1} ${s}</option>`).join('');
+  }
+
+  $('#pTipo').addEventListener('change', ()=>{
+    $('#exameWrap').style.display = $('#pTipo').value === 'Exame' ? '' : 'none';
+  });
+  $('#btnSalvarPac').addEventListener('click', ()=>{
+    const nome = $('#pNome').value.trim();
+    if(!nome) return alert('Informe o nome.');
+    const idade = parseInt($('#pIdade').value||'0',10);
+    const prior = $('#pPrior').value==='sim';
+    const tipo = $('#pTipo').value;
+    const exame = tipo==='Exame' ? $('#pExame').value : null;
+    const profId = $('#pProf').value;
+    const prof = DB.getUser(profId);
+    if(!prof) return alert('Profissional inválido.');
+    const novo = DB.addPaciente({nome, idade, prioridade: prior, tipo, exame, profissional: prof.id, especialidade: prof.especialidade, setor: prof.setor});
+    if(novo){ alert('Paciente salvo. ID '+novo.id); refreshCadastroUI(); }
+  });
+  $('#btnLimparPac').addEventListener('click', ()=>{
+    $('#pNome').value=''; $('#pIdade').value=''; $('#pPrior').value='nao'; $('#pTipo').value='Consulta'; $('#exameWrap').style.display='none';
+  });
+
+  function refreshCadastroUI(){
+    const tb = $('#tblEspera tbody'); tb.innerHTML='';
+    DB.getPacientes().forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.id}</td><td>${p.nome}</td><td>${p.tipo}${p.exame?' • '+p.exame:''}</td>
+      <td>${DB.getUser(p.profissional)?.nome||'-'}</td><td>${p.prioridade?'SIM':'Não'}</td><td>${p.status}</td>
+      <td><button class="btn ghost" data-acao="editar" data-id="${p.id}">✏️</button>
+          <button class="btn ghost" data-acao="remover" data-id="${p.id}">🗑️</button></td>`;
+      tb.appendChild(tr);
+    });
+
+    // senhas
+    const ctrl = DB.getSenhasCtrl();
+    $('#senhaCtrl').innerHTML = [
+      `G-01 geradas: <strong>${ctrl.g1.last}</strong>`,
+      `G-02 geradas: <strong>${ctrl.g2.last}</strong>`,
+      `G-03 geradas: <strong>${ctrl.g3.last}</strong>`,
+    ].map(t=>`<span class="chip">${t}</span>`).join(' ');
+    $('#ultimas').innerHTML = ctrl.ultimas.slice(-10).reverse().map(s=>`<span class="chip">G-${s.guiche} • ${s.numero}</span>`).join(' ');
+  }
+  $('#tblEspera').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const id = btn.dataset.id;
+    if(btn.dataset.acao==='remover'){ if(confirm('Remover?')){ DB.removerPaciente(id); refreshCadastroUI(); } }
+    if(btn.dataset.acao==='editar'){
+      const p = DB.getPaciente(id); if(!p) return;
+      const novoNome = prompt('Nome', p.nome); if(!novoNome) return;
+      p.nome = novoNome; DB.updatePaciente(p); refreshCadastroUI();
+    }
+  });
+  // gerar senhas
+  $$('#tab-cad [data-guiche]').forEach(b=> b.addEventListener('click', ()=>{ DB.gerarSenha(parseInt(b.dataset.guiche,10)); refreshCadastroUI(); }));
+  $('#btnChamarSenha').addEventListener('click', ()=>{ const n = DB.chamarProximaSenha(); if(n) alert('Próxima senha: '+n); refreshCadastroUI(); });
+
+  // ===== Configurações
+  function refreshUsersUI(){
+    const tb = $('#tblUsers tbody'); tb.innerHTML='';
+    DB.getUsers().forEach(u=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${u.id}</td><td>${u.nome}</td><td>${u.user}</td>
+      <td>${DB.enumFuncao(u.funcao)}</td><td>${DB.enumEspecialidade(u.especialidade)||'-'}</td><td>${DB.enumSetor(u.setor)||'-'}</td>
+      <td><button class="btn ghost" data-act="edit" data-id="${u.id}">✏️</button>
+          <button class="btn ghost" data-act="del" data-id="${u.id}">🗑️</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+  $('#tblUsers').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    const id = b.dataset.id;
+    if(b.dataset.act==='del'){ if(confirm('Excluir usuário?')){ DB.delUser(id); refreshUsersUI(); populateSelects(); }}
+    if(b.dataset.act==='edit'){
+      const u = DB.getUser(id); if(!u) return;
+      const novo = prompt('Editar nome', u.nome); if(!novo) return;
+      u.nome = novo; DB.updateUser(u); refreshUsersUI(); populateSelects();
+    }
+  });
+
+  $('#btnSalvarUser').addEventListener('click', ()=>{
+    const nome = $('#uNome').value.trim(); if(!nome) return alert('Nome obrigatório');
+    const user = $('#uUser').value.trim();
+    const cpf = $('#uCpf').value.trim();
+    const nasc = $('#uNasc').value||null;
+    const func = parseInt($('#uFunc').value||'1',10);
+    const esp = parseInt($('#uEsp').value||'0',10);
+    const setor = parseInt($('#uSetor').value||'1',10);
+    const can = $('#uCanAtender').value==='sim';
+    const res = DB.addUser({nome, user, cpf, nasc, funcao:func, especialidade:esp, setor, canAtender:can});
+    alert(res.msg);
+    refreshUsersUI(); populateSelects();
+  });
+  $('#btnLimparUser').addEventListener('click', ()=>{
+    ['#uNome','#uUser','#uCpf','#uNasc'].forEach(id=> $(id).value='');
+    $('#uFunc').value='1'; $('#uEsp').value='0'; $('#uSetor').value='1'; $('#uCanAtender').value='sim';
+  });
+
+  function refreshVideosUI(){
+    const v = DB.getVideos();
+    $('#v1').value = v.v1 || 'https://www.youtube.com/watch?v=LLpNUqHVam8&list=PLvxMT14mTrhFT_CPzv9JihHU2gd_V0ysl&ab_channel=SBT';
+    $('#v1dur').value = v.v1durMin ?? 60;
+    $('#v2').value = v.v2 || 'https://www.youtube.com/watch?v=Tj8Lc1WGgWE&list=PLvxMT14mTrhE9pCNR-XnJ29QoNkiZe468&ab_channel=RecordNews';
+    $('#v2dur').value = v.v2durMin ?? 1;
+  }
+  $('#btnSaveVid').addEventListener('click', ()=>{
+    DB.setVideos({v1:$('#v1').value.trim(), v1durMin:parseInt($('#v1dur').value,10)||60, v2:$('#v2').value.trim(), v2durMin:parseInt($('#v2dur').value,10)||1});
+    alert('Configurações de vídeo salvas.');
+  });
+  $('#btnLoadVid').addEventListener('click', refreshVideosUI);
+
+  // upload de imagens
+  function handleBannerFiles(input, idx, max){
+    const files = Array.from(input.files||[]).slice(0, max);
+    if(!files.length) return;
+    const readerPromises = files.map(f=> new Promise(res=>{
+      const r = new FileReader(); r.onload = ()=> res(r.result); r.readAsDataURL(f);
+    }));
+    Promise.all(readerPromises).then(arr=>{
+      DB.setBanner(idx, arr); alert('Imagens do Banner '+idx+' salvas.');
+      if(idx===1) startSlideshow('#banner01', arr, 5000, 30, 'banners/01', 30);
+      if(idx===2) startSlideshow('#banner02', arr, 4000, 20, 'banners/02', 20);
+    });
+  }
+  $('#b1').addEventListener('change', e=> handleBannerFiles(e.target, 1, 30));
+  $('#b2').addEventListener('change', e=> handleBannerFiles(e.target, 2, 20));
+
+  // Início automático no loader
+  </script>
+</body>
+</html>
